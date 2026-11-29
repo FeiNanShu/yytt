@@ -1,13 +1,12 @@
 package com.feinanshu;
 
 import javafx.application.Application;
-import java.io.InputStream;
+import javafx.animation.PauseTransition;
 import javafx.concurrent.Worker;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.geometry.Side;
 import javafx.scene.Scene;
-import javafx.scene.text.Font;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
@@ -15,6 +14,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Dialog;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
@@ -32,6 +32,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.web.WebEngine;
 import javafx.scene.web.WebView;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -64,38 +65,30 @@ public class DuiyuApp extends Application {
 
     static final String LOGO_B64 = "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAAG1BMVEUAAAAAESIAM2YRVbsRRIgRVZkAIkQRM3cAETNA2M+NAAAAAWJLR0QAiAUdSAAAAAd0SU1FB+oLHAUZOKPdmB8AAAJPSURBVFjD7ZVNb9pAEIZ3LWN6XAN2rkahqFcYu1yxV6AcU5w0VxsRpUekNve0qvq7O/uBv7Jg55BL5PeEvfPsOzPrHQjp1atXr17vIsreGGWF0/b4EQ9KAGCX15ev4vqz8wxQAyDaVvMapVHVlB5SaAIA4ZcCcXA9yor1/UYGNAGAROf1icsNNOH/0suvAYgSYUKv1dOKFdmcAwDuMfXH08OOYW/KtWNZ06Z8Oy3jAb5X93qoduXPaaOYTKCiG+LpX5WWKJMnmepXbKio5QlgK3/EyrDedFlG7n/GhVtHhk0xk2AkIwNbFJP7QQMYQOL6G1iP1bYCIH8FsbAhnLqz9PYVANHcPRw9WaoCZDYLa+vu0dYAANzlbCybqQGCWS6oL3toBDBqDCEjBUA5OqiVbw3AVq+xhhUpAXItagCTg1cASzI/AYcLwKDikMbic83IJGIlsG4ARB3c2oMl5fhlTwQUFQ7RvHlweAdmhYPazobCIflNDKL/NqoGDkcnc7IhaIe7H8wUT+zE3WNbVxQdhiE/4hELwJq7s7UZEJnqlESXhioluudwDtBt1YCtUhqaWlQCXulg4aHromMjMNAOWMOxkpJ92UHUwIsaSDuAKVFeK9o2fBdKFi+K1imF2uE+MAJ41qkxpeSFnJMfeGVbdUpOTi7J4RKgP0MmTzp8IS1yHrCtO+ZkeD8j9py1xRPiYg2wlRMgYm57PErcjJuDmHadwvFmiiuTqnnTTY+nUdxVVExNWLLOgJhHaj51lsMrf3Gd5L8xvlevXr0+sP4D8Miuq6RN728AAAAldEVYdGRhdGU6Y3JlYXRlADIwMjYtMTEtMjhUMDU6MjU6NTUrMDA6MDDSdWixAAAAJXRFWHRkYXRlOm1vZGlmeQAyMDI2LTExLTI4VDA1OjI1OjU1KzAwOjAwoyjQDQAAAABJRU5ErkJggg==";
 
-    static final String WELCOME =
-        "<!doctype html><html><head><meta charset='utf-8'><style>"
-        + "html,body{margin:0;height:100%;background:#FCFDFF;}"
-        + "body{display:flex;flex-direction:column;align-items:center;justify-content:center;"
-        + "font-family:'Segoe UI',sans-serif;color:#122337;}"
-        + "img{width:96px;height:96px;margin:0 0 18px;}"
-        + "h1{font-size:22px;letter-spacing:5px;margin:0 0 34px;color:#1B64BF;font-weight:600;}"
-        + ".circles{display:flex;gap:16px;}"
-        + "a.c{width:76px;height:76px;border-radius:50%;background:#E8F5FC;border:1px solid #A4C1D7;"
-        + "display:flex;align-items:center;justify-content:center;text-decoration:none;color:#1B64BF;font-size:13px;}"
-        + "a.plus{font-size:28px;}"
-        + "</style></head><body>"
-        + "<img src='data:image/png;base64," + LOGO_B64 + "'>"
-        + "<h1>堆域浏览器</h1>"
-        + "<div class='circles'>"
-        + "<a class='c' href='https://scp-wiki-cn.wikidot.com'>SCP</a>"
-        + "<a class='c' href='https://backrooms-wiki-cn.wikidot.com'>后室</a>"
-        + "<a class='c plus' href='yytt://addr'>+</a>"
-        + "</div></body></html>";
+    /** 界面字体（来自 UiFont，init 里确定）。 */
+    static String UI_FONT = "\"Microsoft YaHei UI\"";
+    /** 内嵌网页用的字体列表（不带通用族，后面接页面原字体）。 */
+    static String WEB_FONT = "\"Microsoft YaHei\",\"SimHei\"";
 
-    static String UI_FONT = "System";
-
-    static {
-        try (InputStream in = DuiyuApp.class.getResourceAsStream("/fonts/NotoSansCJKsc-Regular.otf")) {
-            if (in != null) {
-                Font f = Font.loadFont(in, 13);
-                if (f != null) {
-                    UI_FONT = f.getFamily();
-                }
-            }
-        } catch (Throwable ignored) {
-        }
+    static String welcomeHtml() {
+        return "<!doctype html><html><head><meta charset='utf-8'><style>"
+            + "html,body{margin:0;height:100%;background:#FCFDFF;}"
+            + "body{display:flex;flex-direction:column;align-items:center;justify-content:center;"
+            + "font-family:" + WEB_FONT + ",'Segoe UI',sans-serif;color:#122337;}"
+            + "img{width:96px;height:96px;margin:0 0 18px;}"
+            + "h1{font-size:22px;letter-spacing:5px;margin:0 0 34px;color:#1B64BF;font-weight:600;}"
+            + ".circles{display:flex;gap:16px;}"
+            + "a.c{width:76px;height:76px;border-radius:50%;background:#E8F5FC;border:1px solid #A4C1D7;"
+            + "display:flex;align-items:center;justify-content:center;text-decoration:none;color:#1B64BF;font-size:13px;}"
+            + "a.plus{font-size:28px;}"
+            + "</style></head><body>"
+            + "<img src='data:image/png;base64," + LOGO_B64 + "'>"
+            + "<h1>堆域浏览器</h1>"
+            + "<div class='circles'>"
+            + "<a class='c' href='https://scp-wiki-cn.wikidot.com'>SCP</a>"
+            + "<a class='c' href='https://backrooms-wiki-cn.wikidot.com'>后室</a>"
+            + "<a class='c plus' href='yytt://addr'>+</a>"
+            + "</div></body></html>";
     }
 
     private final List<Tab> tabs = new ArrayList<>();
@@ -127,6 +120,9 @@ public class DuiyuApp extends Application {
 
     @Override
     public void init() {
+        UiFont.prepare();
+        UI_FONT = UiFont.uiFamily();
+        WEB_FONT = UiFont.webFamily();
         try {
             CookieHandler.setDefault(new CookieManager(new FileCookieStore(file("cookies.json")), CookiePolicy.ACCEPT_ALL));
         } catch (Exception ignored) {
@@ -137,7 +133,7 @@ public class DuiyuApp extends Application {
     public void start(Stage stage) {
         this.stage = stage;
         BorderPane root = new BorderPane();
-        root.setStyle("-fx-background-color: " + C_BG + "; -fx-font-family: '" + UI_FONT + "';");
+        root.setStyle("-fx-background-color: " + C_BG + "; -fx-font-family: " + UI_FONT + ";");
         root.setTop(topBar());
         holder = new StackPane();
         holder.setStyle("-fx-background-color: " + C_BG + ";");
@@ -145,6 +141,7 @@ public class DuiyuApp extends Application {
         root.setBottom(bottomBar());
 
         Scene scene = new Scene(root, 1080, 720);
+        applyUiFont(scene);
         stage.setScene(scene);
         stage.setTitle("堆域浏览器");
         stage.setMinWidth(520);
@@ -156,11 +153,79 @@ public class DuiyuApp extends Application {
             newTab("");
         }
         stage.show();
+
+        if (!UiFont.ready()) {
+            javafx.application.Platform.runLater(() -> alert("没有加载到思源黑体。\n\n"
+                + "把 SourceHanSansSC-Regular.otf 放到这个目录后重启：\n" + UiFont.cacheHint()
+                + "\n\n（程序也会尝试联网下载一次；当前先用系统里最接近的中文字体顶着。）"));
+        }
     }
 
     @Override
     public void stop() {
         saveTabs();
+    }
+
+    /* ---------------- 字体 ---------------- */
+
+    private void applyUiFont(Scene scene) {
+        String css = UiFont.stylesheetUri();
+        if (css != null && scene != null) {
+            scene.getStylesheets().add(css);
+        }
+    }
+
+    private void applyUiFont(DialogPane pane) {
+        String css = UiFont.stylesheetUri();
+        if (css != null && pane != null) {
+            pane.getStylesheets().add(css);
+        }
+    }
+
+    /**
+     * 把内嵌页面的文字统一成思源黑体：先加一条基础样式，再逐个元素写行内 font-family。
+     * 图标字体的元素跳过，避免把 iconfont 的字形替换掉；页面原有字体接在思源黑体后面作为缺字回退。
+     */
+    private void installPageFont(WebEngine e) {
+        if (e == null) {
+            return;
+        }
+        String js = pageFontJs();
+        try {
+            e.executeScript(js);
+        } catch (Exception ignored) {
+        }
+        PauseTransition late = new PauseTransition(Duration.millis(700));
+        late.setOnFinished(ev -> {
+            try {
+                e.executeScript(js);
+            } catch (Exception ignored) {
+            }
+        });
+        late.play();
+    }
+
+    private String pageFontJs() {
+        return "(function(){try{"
+            + "var F=" + JSONObject.quote(WEB_FONT) + ";"
+            + "var ICON=/font-?awesome|glyphicon|material-icons|material symbols|icomoon|iconfont|Segoe MDL2|Segoe Fluent Icons/i;"
+            + "var st=document.getElementById('duiyu-font');"
+            + "if(!st&&document.head){st=document.createElement('style');st.id='duiyu-font';"
+            + "st.textContent='html,body{font-family:'+F+',sans-serif;}';document.head.appendChild(st);}"
+            + "function hasText(el){for(var c=el.firstChild;c;c=c.nextSibling){"
+            + "if(c.nodeType===3&&/\\S/.test(c.nodeValue))return true;}return false;}"
+            + "var body=document.body;if(!body)return 0;"
+            + "var all=body.querySelectorAll('*');var n=0;"
+            + "for(var i=0;i<all.length;i++){var el=all[i];"
+            + "if(el.getAttribute('data-duiyu'))continue;"
+            + "var tag=el.tagName;"
+            + "if(tag==='SCRIPT'||tag==='STYLE'||tag==='LINK'||tag==='META'||tag==='HEAD')continue;"
+            + "if(!hasText(el)&&!/^(INPUT|TEXTAREA|BUTTON|SELECT|OPTION)$/.test(tag))continue;"
+            + "var cs=window.getComputedStyle(el);var fam=(cs&&cs.fontFamily)||'';"
+            + "if(ICON.test(fam))continue;"
+            + "el.style.setProperty('font-family',F+(fam?','+fam:',sans-serif'),'important');"
+            + "el.setAttribute('data-duiyu','1');n++;"
+            + "}return n;}catch(err){return -1;}})()";
     }
 
     /* ---------------- UI ---------------- */
@@ -261,7 +326,7 @@ public class DuiyuApp extends Application {
 
     private void styleFlat(Button b, boolean hover) {
         b.setStyle("-fx-background-color: " + (hover ? "rgba(70,145,220,0.16)" : "transparent")
-            + "; -fx-text-fill: " + C_TXT + "; -fx-font-size: 19px; -fx-padding: 0;");
+            + "; -fx-text-fill: " + C_TXT + "; -fx-font-size: 19px; -fx-font-family: " + UI_FONT + "; -fx-padding: 0;");
     }
 
     private Button barBtn(String text) {
@@ -269,9 +334,12 @@ public class DuiyuApp extends Application {
         b.setPrefHeight(48);
         b.setMaxWidth(Double.MAX_VALUE);
         b.setFocusTraversable(false);
-        b.setStyle("-fx-background-color: transparent; -fx-text-fill: " + C_TXT2 + "; -fx-font-size: 13px;");
-        b.setOnMouseEntered(e -> b.setStyle("-fx-background-color: rgba(70,145,220,0.12); -fx-text-fill: " + C_TXT2 + "; -fx-font-size: 13px;"));
-        b.setOnMouseExited(e -> b.setStyle("-fx-background-color: transparent; -fx-text-fill: " + C_TXT2 + "; -fx-font-size: 13px;"));
+        b.setStyle("-fx-background-color: transparent; -fx-text-fill: " + C_TXT2
+            + "; -fx-font-size: 13px; -fx-font-family: " + UI_FONT + ";");
+        b.setOnMouseEntered(e -> b.setStyle("-fx-background-color: rgba(70,145,220,0.12); -fx-text-fill: "
+            + C_TXT2 + "; -fx-font-size: 13px; -fx-font-family: " + UI_FONT + ";"));
+        b.setOnMouseExited(e -> b.setStyle("-fx-background-color: transparent; -fx-text-fill: "
+            + C_TXT2 + "; -fx-font-size: 13px; -fx-font-family: " + UI_FONT + ";"));
         return b;
     }
 
@@ -280,6 +348,13 @@ public class DuiyuApp extends Application {
     private Tab newTab(String url) {
         Tab t = new Tab();
         WebEngine e = t.view.getEngine();
+        String pageCss = UiFont.pageStyleUri();
+        if (pageCss != null) {
+            try {
+                e.setUserStyleSheetLocation(pageCss);
+            } catch (Exception ignored) {
+            }
+        }
         e.locationProperty().addListener((o, a2, b2) -> {
             if (b2 != null && b2.startsWith("yytt://")) {
                 javafx.application.Platform.runLater(() -> {
@@ -308,6 +383,7 @@ public class DuiyuApp extends Application {
                 if (t.title == null || t.title.trim().isEmpty() || t.title.equals(HOME_LABEL)) {
                     t.title = pretty(t.url);
                 }
+                installPageFont(e);
                 fillLogin(e, t.url);
                 injectScripts(e, t.url);
                 if (t == current) {
@@ -331,7 +407,7 @@ public class DuiyuApp extends Application {
     private void welcome(Tab t) {
         t.url = "";
         t.title = HOME_LABEL;
-        t.view.getEngine().loadContent(WELCOME);
+        t.view.getEngine().loadContent(welcomeHtml());
     }
 
     private void switchTab(Tab t) {
@@ -491,6 +567,7 @@ public class DuiyuApp extends Application {
         box.setPadding(new Insets(12));
         VBox.setVgrow(list, Priority.ALWAYS);
         dlg.getDialogPane().setContent(box);
+        applyUiFont(dlg.getDialogPane());
         ButtonType btNew = new ButtonType("新标签页", ButtonBar.ButtonData.OTHER);
         ButtonType btClose = new ButtonType("关闭所选", ButtonBar.ButtonData.OTHER);
         dlg.getDialogPane().getButtonTypes().addAll(btNew, btClose, ButtonType.CLOSE);
@@ -530,6 +607,7 @@ public class DuiyuApp extends Application {
         g.add(new Label("密码"), 0, 2);
         g.add(p, 1, 2);
         dlg.getDialogPane().setContent(g);
+        applyUiFont(dlg.getDialogPane());
         dlg.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
         Optional<ButtonType> r = dlg.showAndWait();
         if (r.isPresent() && r.get() == ButtonType.OK) {
@@ -563,6 +641,7 @@ public class DuiyuApp extends Application {
         box.setPadding(new Insets(12));
         VBox.setVgrow(list, Priority.ALWAYS);
         dlg.getDialogPane().setContent(box);
+        applyUiFont(dlg.getDialogPane());
         dlg.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
         add.setOnAction(e -> {
             editScript(-1);
@@ -610,6 +689,7 @@ public class DuiyuApp extends Application {
         Dialog<ButtonType> d = new Dialog<>();
         d.setTitle("脚本");
         d.getDialogPane().setContent(g);
+        applyUiFont(d.getDialogPane());
         d.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
         Optional<ButtonType> r = d.showAndWait();
         if (r.isPresent() && r.get() == ButtonType.OK) {
@@ -628,13 +708,14 @@ public class DuiyuApp extends Application {
     }
 
     private void about() {
-        alert("堆域浏览器 桌面版\n\n只给 Wikidot 站点用（后室 / SCP）。\n点顶部胶囊输链接，≡ 里管账号和脚本，底部左边工具箱、右边标签页。\n配色取自 duiyu-Warehouse。");
+        alert("堆域浏览器 桌面版\n\n只给 Wikidot 站点用（后室 / SCP）。\n点顶部胶囊输链接，≡ 里管账号和脚本，底部左边工具箱、右边标签页。\n配色取自 duiyu-Warehouse。\n\n界面字体：" + UiFont.info());
     }
 
     private void alert(String s) {
         Alert a = new Alert(Alert.AlertType.INFORMATION, s, ButtonType.OK);
         a.setTitle("堆域浏览器");
         a.setHeaderText(null);
+        applyUiFont(a.getDialogPane());
         a.showAndWait();
     }
 
