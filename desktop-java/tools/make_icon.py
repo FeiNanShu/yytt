@@ -1,11 +1,11 @@
-"""生成堆域浏触器的应用图标：直接技扈刨手辈端 res/drawable/ic_launcher.xml 光栅化。
+"""Build the app icon by rasterizing res/drawable/ic_launcher.xml (the Android launcher icon).
 
-CI 调用：python desktop-java/tools/make_icon.py
-产物：
-  desktop-java/src/main/resources/icon/app.png   256x256 PNG（窗口/任务栏图标，打进 jar）
-  desktop-java/icon/app.ico                      多尺寸 ICO（jpackage --icon 用）
+CI usage: python desktop-java/tools/make_icon.py
+Outputs:
+  desktop-java/src/main/resources/icon/app.png   256x256 PNG (window/taskbar icon, packed into jar)
+  desktop-java/icon/app.ico                      multi-size ICO (for jpackage --icon)
 
-只依赖 Pillow。VectorDrawable 里出现的只有 M/L/Q/Z 四类命令与多边形填充，够用。
+Only Pillow is required. The VectorDrawable only uses M/L/Q/Z commands and solid fills.
 """
 import os
 import re
@@ -19,14 +19,14 @@ RES_PNG = os.path.join(BASE, "..", "src", "main", "resources", "icon", "app.png"
 ICO = os.path.join(BASE, "..", "icon", "app.ico")
 NS = "{http://schemas.android.com/apk/res/android}"
 SIZE = 256
-SS = 3  # 超采样倍数
+SS = 3
 
-NUM = re.compile(r"-?\\d+(?:\\.\\d+)?(?:[eE][-+]?\\d+)?")
+NUM = re.compile(r"-?\\d+(?:\\.\\d+)?")
 CMD = re.compile(r"([MLQZmlqz])([^MLQZmlqz]*)")
 
 
 def parse_path(data):
-    """返回子路径列表：每个 M 开启一个子路径，Q 展平成折线。"""
+    """Split pathData into subpaths, flattening quadratic curves."""
     subs = []
     pts = []
     last = (0.0, 0.0)
@@ -97,7 +97,7 @@ def load_shapes():
         subs = parse_path(data)
         color = parse_color(el.get(NS + "fillColor"))
         fa = float(el.get(NS + "fillAlpha") or 1.0)
-        shapes.append((subs, (color[0], color[1], color[2], int(round(color[3] * fa))))) 
+        shapes.append((subs, (color[0], color[1], color[2], int(round(color[3] * fa)))))
     return vw, vh, shapes
 
 
