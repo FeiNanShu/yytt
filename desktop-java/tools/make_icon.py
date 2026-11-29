@@ -25,7 +25,7 @@ SIZE = 256
 SS = 3
 ICO_SIZES = (16, 24, 32, 48, 64, 128, 256)
 
-NUM = re.compile(r"-?\\d+(?:\\.\\d+)?")
+NUM = re.compile(r"-?[0-9]+(?:[.][0-9]+)?")
 CMD = re.compile(r"([MLQZmlqz])([^MLQZmlqz]*)")
 
 
