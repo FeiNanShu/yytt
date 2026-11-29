@@ -2,13 +2,16 @@
 
 CI usage: python desktop-java/tools/make_icon.py
 Outputs:
-  desktop-java/src/main/resources/icon/app.png   256x256 PNG (window/taskbar icon, packed into jar)
-  desktop-java/icon/app.ico                      multi-size ICO (for jpackage --icon)
+  desktop-java/src/main/resources/icon/app.png   256x256 opaque PNG (window/taskbar icon, packed into jar)
+  desktop-java/icon/app.ico                      16..256 ICO built by hand (all 32bpp BMP frames)
 
-Only Pillow is required. The VectorDrawable only uses M/L/Q/Z commands and solid fills.
+The artwork is a full-bleed square, so every frame is written fully opaque. Writing the ICO
+by hand avoids the broken small-size frames Pillow produces for RGBA sources (Windows showed a
+black box for those).
 """
 import os
 import re
+import struct
 import xml.etree.ElementTree as ET
 
 from PIL import Image, ImageDraw
@@ -20,13 +23,13 @@ ICO = os.path.join(BASE, "..", "icon", "app.ico")
 NS = "{http://schemas.android.com/apk/res/android}"
 SIZE = 256
 SS = 3
+ICO_SIZES = (16, 24, 32, 48, 64, 128, 256)
 
 NUM = re.compile(r"-?\\d+(?:\\.\\d+)?")
 CMD = re.compile(r"([MLQZmlqz])([^MLQZmlqz]*)")
 
 
 def parse_path(data):
-    """Split pathData into subpaths, flattening quadratic curves."""
     subs = []
     pts = []
     last = (0.0, 0.0)
@@ -94,10 +97,9 @@ def load_shapes():
         data = el.get(NS + "pathData")
         if not data:
             continue
-        subs = parse_path(data)
         color = parse_color(el.get(NS + "fillColor"))
         fa = float(el.get(NS + "fillAlpha") or 1.0)
-        shapes.append((subs, (color[0], color[1], color[2], int(round(color[3] * fa)))))
+        shapes.append((parse_path(data), (color[0], color[1], color[2], int(round(color[3] * fa)))))
     return vw, vh, shapes
 
 
@@ -112,7 +114,44 @@ def render(size):
         for pts in subs:
             d.polygon([(x * sx, y * sy) for x, y in pts], fill=255)
         img = Image.composite(Image.new("RGBA", (big, big), color), img, mask)
-    return img.resize((size, size), Image.LANCZOS)
+    img = img.resize((size, size), Image.LANCZOS)
+    flat = Image.new("RGB", (size, size), (70, 145, 220))
+    flat.paste(img, (0, 0), img)
+    return flat
+
+
+def dib_frame(img):
+    """32bpp BMP frame (bottom-up BGRA) + empty AND mask, as used inside .ico."""
+    w, h = img.size
+    px = img.convert("RGB").load()
+    rows = []
+    for y in range(h - 1, -1, -1):
+        row = bytearray()
+        for x in range(w):
+            r, g, b = px[x, y]
+            row += bytes((b, g, r, 255))
+        rows.append(bytes(row))
+    pixels = b"".join(rows)
+    mask = bytes(((w + 31) // 32) * 4) * h
+    hdr = struct.pack("<IiiHHIIiiII", 40, w, h * 2, 1, 32, 0, len(pixels), 0, 0, 0, 0)
+    return hdr + pixels + mask
+
+
+def write_ico(path, base):
+    frames = []
+    for s in ICO_SIZES:
+        img = base if s == base.size[0] else base.resize((s, s), Image.LANCZOS)
+        frames.append((s, dib_frame(img)))
+    offset = 6 + 16 * len(frames)
+    dirs = b""
+    data = b""
+    for s, frame in frames:
+        dirs += struct.pack("<BBBBHHII", s % 256, s % 256, 0, 0, 1, 32, len(frame), offset)
+        offset += len(frame)
+        data += frame
+    out = struct.pack("<HHH", 0, 1, len(frames)) + dirs + data
+    with open(path, "wb") as f:
+        f.write(out)
 
 
 def main():
@@ -120,9 +159,8 @@ def main():
         os.makedirs(os.path.dirname(path), exist_ok=True)
     big = render(SIZE)
     big.save(RES_PNG, "PNG")
-    big.save(ICO, "ICO", sizes=[(16, 16), (24, 24), (32, 32), (48, 48),
-                                (64, 64), (128, 128), (256, 256)])
-    print("png:", RES_PNG, os.path.getsize(RES_PNG))
+    write_ico(ICO, big)
+    print("png:", RES_PNG, os.path.getsize(RES_PNG), big.mode, big.size)
     print("ico:", ICO, os.path.getsize(ICO))
 
 
